@@ -29,34 +29,36 @@ All pointers and lengths are byte offsets and byte counts in the module's export
 | --- | --- | --- |
 | `huub_alloc` | `(len: i32) -> i32` | Allocates a buffer of `len` bytes and returns its pointer. |
 | `huub_free` | `(ptr: i32, len: i32)` | Frees a buffer returned by `huub_alloc(len)`. |
-| `huub_solve` | `(ptr: i32, len: i32, time_limit_ms: i32) -> i32` | Solves the UTF-8 FlatZinc JSON instance in the given buffer, and returns the length of the result. A time limit of `0` means no limit. |
+| `huub_solve` | `(ptr: i32, len: i32, options_ptr: i32, options_len: i32) -> i32` | Solves the UTF-8 FlatZinc JSON instance in the first buffer with the UTF-8 JSON options in the second, and returns the length of the result. Empty options (`options_len` of `0`) mean the default options. |
 | `huub_output_ptr` | `() -> i32` | Returns a pointer to the UTF-8 JSON result of the last `huub_solve` call. It stays valid until the next `huub_solve` call. |
 
-`time_limit_ms` is an unsigned 32-bit integer.
+The options (`timeLimitMs`, `statistics`) and the result format are described in the [`huub-json`](../huub-json/README.md) crate, which implements them: the module and a native build of `huub-json` give the same results.
+
 A solve cannot be interrupted from the outside, because the module is single-threaded: use the time limit, or run the module in a worker that can be terminated.
-The `js/solve.mjs` script shows how to use the module from Node.js.
 
-## Result format
+## JavaScript
 
-```json
-{
-  "status": "complete",
-  "solutions": [{ "a": true, "x": 2 }],
-  "objective": 2,
-  "core": ["a", "x < 2"]
+The `js` directory contains ES modules that work without a WASI library:
+
+| File | Description |
+| --- | --- |
+| `huub.mjs` | `Huub.load(source)` compiles the module and returns a solver whose `solve(instance, options)` returns the parsed result, and `solveText` the JSON text. It provides the few WASI functions the module imports: a clock, random numbers, and standard output and error written to the console. When the module traps, the solve returns an error result and the next solve uses a new instance. It runs on the thread that calls it, in browsers, Node.js, Deno and Bun. |
+| `worker.mjs` | A web worker that runs `huub.mjs`. |
+| `client.mjs` | `createSolver({ wasm })` compiles the module once and returns a solver that runs it in `worker.mjs`. Solves run one at a time, in call order. An `AbortSignal` passed as the `signal` option cancels a solve: a running solve terminates the worker, and the next solve starts a new one. |
+| `solve.mjs` | Node.js command line: `node solve.mjs <huub.wasm> <instance.fzn.json> [time limit in ms] [--statistics]`. |
+| `test.mjs` | Tests: `node test.mjs <huub.wasm>`, or `bun test.mjs <huub.wasm>` to include `client.mjs`, which needs the web `Worker` API. |
+
+In a browser:
+
+```js
+import { createSolver } from "./client.mjs";
+
+const solver = await createSolver({ wasm: new URL("./huub.wasm", import.meta.url) });
+const controller = new AbortController();
+const result = await solver.solve(instance, { timeLimitMs: 5000, signal: controller.signal });
+if (result.status === "complete" || result.status === "satisfied") {
+	console.log(result.solutions.at(-1));
 }
 ```
 
-- `status` is one of the following:
-  - `"satisfied"`: a solution was found, but the search was not exhausted.
-  - `"complete"`: the search was exhausted, so the last solution of an optimization problem is optimal.
-  - `"unsatisfiable"`: the instance has no solution.
-  - `"unknown"`: the time limit was reached before any of the above was established.
-  - `"error"`: the instance could not be solved; `message` describes why, and no other fields are present.
-- `solutions` lists the solutions in the order in which they were found.
-  For a satisfaction problem this is the first solution found; for an optimization problem it is every improving solution, so the last one is the best.
-  Each solution maps the names in the instance's `output` list to their values, using JSON booleans and numbers, arrays for output arrays, and `{ "set": [[min, max], ...] }` for set literals.
-  Note that JavaScript's `JSON.parse` cannot represent integers outside ±2<sup>53</sup> exactly.
-- `objective` is the objective value of the best solution, and is only present for optimization problems with a solution.
-- `core` is only present when the instance uses `huub_assume` constraints, and the solver either proved the instance unsatisfiable or proved a solution optimal.
-  It lists the assumptions responsible, followed by the objective bound when a solution was proven optimal, in the same form as the `%%%mzn-core` line of the `huub` command-line interface.
+`wasm` is a URL, the bytes of the module, or a compiled `WebAssembly.Module`. A URL served with the `application/wasm` content type is compiled while it downloads.

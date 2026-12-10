@@ -17,12 +17,10 @@ readme = "README.md"
 crate-type = ["cdylib"]
 
 [dependencies]
-flatzinc-serde = { workspace = true }
-huub = { path = "../huub", features = ["flatzinc"] }
+huub-json = { path = "../huub-json" }
 # Not used directly: depending on it applies the exact version pin from the
 # workspace manifest to the whole dependency graph.
 pindakaas-cadical = { workspace = true }
-serde_json = { workspace = true }
 
 [dev-dependencies]
 expect-test = { workspace = true }

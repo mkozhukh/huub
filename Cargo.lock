@@ -492,14 +492,23 @@ dependencies = [
 ]
 
 [[package]]
-name = "huub-wasm"
+name = "huub-json"
 version = "100.1.0"
 dependencies = [
  "expect-test",
  "flatzinc-serde",
  "huub",
- "pindakaas-cadical",
+ "serde",
  "serde_json",
+]
+
+[[package]]
+name = "huub-wasm"
+version = "100.1.0"
+dependencies = [
+ "expect-test",
+ "huub-json",
+ "pindakaas-cadical",
 ]
 
 [[package]]

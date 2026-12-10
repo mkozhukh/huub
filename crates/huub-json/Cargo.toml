@@ -1,0 +1,26 @@
+[package]
+name = "huub-json"
+description = "JSON solving interface of the Huub CP+SAT solver: a FlatZinc JSON instance in, a JSON result out"
+publish = false
+
+authors.workspace = true
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+homepage.workspace = true
+categories.workspace = true
+keywords.workspace = true
+repository.workspace = true
+readme = "README.md"
+
+[dependencies]
+flatzinc-serde = { workspace = true }
+huub = { path = "../huub", features = ["flatzinc"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+expect-test = { workspace = true }
+
+[lints]
+workspace = true
