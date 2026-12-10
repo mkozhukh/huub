@@ -1,6 +1,6 @@
 [workspace]
 
-members = ["crates/huub", "crates/huub-cli", "xtask"]
+members = ["crates/huub", "crates/huub-cli", "crates/huub-wasm", "xtask"]
 default-members = ["crates/huub", "crates/huub-cli"]
 
 resolver = "2"
@@ -29,6 +29,10 @@ humantime = "2.4.0"
 itertools = "0.15.0"
 mimalloc = { version = "0.1.52", features = ["override"] }
 pindakaas = { version = "0.6.0", features = ["external-propagation"] }
+# Pinned exactly because `crates/huub-wasm/wasi-compat` stubs out the POSIX APIs
+# used by the CaDiCaL sources that this version vendors. Bump it deliberately,
+# and check `cargo xtask wasm` still builds after doing so.
+pindakaas-cadical = "=0.4.1"
 rangelist = "0.6.0"
 rustc-hash = "2.1.3"
 serde = "1.0.229"
@@ -92,3 +96,13 @@ codegen-units = 1
 lto = "fat"
 panic = "abort"
 strip = "symbols"
+
+# Profile used by `cargo xtask wasm`, which favours a small download size over
+# raw solving speed.
+[profile.release-wasm]
+inherits = "release"
+opt-level = "z"
+# Stripping symbols would also remove the `target_features` section, which
+# `wasm-opt` needs to know which WebAssembly features the module may use.
+# `wasm-opt` strips the symbols itself.
+strip = "debuginfo"

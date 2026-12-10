@@ -5,5 +5,9 @@ git_tag_enable = false
 semver_check = false
 
 [[package]]
+name = "huub-wasm"
+release = false # don't process this package
+
+[[package]]
 name = "xtask"
 release = false # don't process this package

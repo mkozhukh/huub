@@ -15,12 +15,15 @@ mod cli;
 mod completion;
 mod mzn_config;
 mod stage;
+mod wasm;
 
 use std::path::{Path, PathBuf};
 
 use clap::{Parser, Subcommand};
 
-use crate::{completion::CompletionsArgs, mzn_config::MznConfigArgs, stage::StageArgs};
+use crate::{
+	completion::CompletionsArgs, mzn_config::MznConfigArgs, stage::StageArgs, wasm::WasmArgs,
+};
 
 /// Command-line interface for repository automation tasks.
 #[derive(Parser)]
@@ -40,6 +43,8 @@ enum XtaskCommand {
 	MznConfig(MznConfigArgs),
 	/// Assemble a local staged deployment tree for debugging.
 	Stage(StageArgs),
+	/// Build the WebAssembly module of the `huub-wasm` crate.
+	Wasm(WasmArgs),
 }
 
 /// Return the default staging directory under Cargo's target directory.
@@ -53,6 +58,7 @@ fn main() {
 		XtaskCommand::Completions(args) => args.run(),
 		XtaskCommand::MznConfig(args) => args.run(),
 		XtaskCommand::Stage(args) => args.run(),
+		XtaskCommand::Wasm(args) => args.run(),
 	}
 }
 
